@@ -1,6 +1,8 @@
 
 package com.nexora.employee.department;
 
+import com.nexora.employee.exception.DuplicateResourceException;
+import com.nexora.employee.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 import java.util.List;
 
@@ -19,12 +21,12 @@ public class DepartmentService {
 
     public Department getDepartmentById(Long id) {
         return departmentRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Department not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Department", id));
     }
 
     public Department addDepartment(Department department) {
         if (departmentRepository.existsByNameIgnoreCase(department.getName())) {
-            throw new RuntimeException("Department already exists");
+            throw new DuplicateResourceException("اسم القسم موجود بالفعل");
         }
 
         return departmentRepository.save(department);
@@ -33,6 +35,10 @@ public class DepartmentService {
     public Department updateDepartment(Long id, Department department) {
         Department existing = getDepartmentById(id);
 
+        if (departmentRepository.existsByNameIgnoreCaseAndIdNot(department.getName(), id)) {
+            throw new DuplicateResourceException("اسم القسم موجود بالفعل");
+        }
+
         existing.setName(department.getName());
         existing.setDescription(department.getDescription());
 
@@ -40,6 +46,9 @@ public class DepartmentService {
     }
 
     public void deleteDepartment(Long id) {
+        if (!departmentRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Department", id);
+        }
         departmentRepository.deleteById(id);
     }
 }

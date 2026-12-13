@@ -240,11 +240,8 @@
             <div class="page-toolbar">
                 <div>
                     <h3>Attendance Management</h3>
-                    <p>Track employee attendance records</p>
+                    <p>Track today's employee attendance</p>
                 </div>
-                <button class="primary-btn" onclick="openAttendanceModal()">
-                    <i class="fa-solid fa-plus"></i> Record Attendance
-                </button>
             </div>
 
             <div class="content-card">
@@ -253,11 +250,10 @@
                         <thead>
                         <tr>
                             <th>EMPLOYEE</th>
-                            <th>DATE</th>
                             <th>CHECK IN</th>
                             <th>CHECK OUT</th>
                             <th>STATUS</th>
-                            <th>ACTIONS</th>
+                            <th>ACTION</th>
                         </tr>
                         </thead>
                         <tbody id="attendanceTable"></tbody>
@@ -362,47 +358,6 @@
             <div class="modal-actions">
                 <button type="button" class="cancel-btn" onclick="closeModal('departmentModal')">Cancel</button>
                 <button type="submit" class="primary-btn">Save Department</button>
-            </div>
-        </form>
-    </div>
-</div>
-
-<!-- ATTENDANCE MODAL -->
-<div class="modal-overlay" id="attendanceModal">
-    <div class="modal small-modal">
-        <div class="modal-heading">
-            <h3>Record Attendance</h3>
-            <button class="close-btn" onclick="closeModal('attendanceModal')">&times;</button>
-        </div>
-        <form id="attendanceForm">
-            <div class="form-group">
-                <label>Employee *</label>
-                <select id="attendanceEmployee" required></select>
-            </div>
-            <div class="form-group">
-                <label>Date *</label>
-                <input type="date" id="attendanceDate" required>
-            </div>
-            <div class="form-group">
-                <label>Check In</label>
-                <input type="time" id="checkIn">
-            </div>
-            <div class="form-group">
-                <label>Check Out</label>
-                <input type="time" id="checkOut">
-            </div>
-            <div class="form-group">
-                <label>Status</label>
-                <select id="attendanceStatus">
-                    <option>Present</option>
-                    <option>Absent</option>
-                    <option>Late</option>
-                    <option>Half Day</option>
-                </select>
-            </div>
-            <div class="modal-actions">
-                <button type="button" class="cancel-btn" onclick="closeModal('attendanceModal')">Cancel</button>
-                <button type="submit" class="primary-btn">Save Record</button>
             </div>
         </form>
     </div>

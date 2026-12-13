@@ -373,6 +373,21 @@ td {
     color: #d66b58;
 }
 
+.status.attendance-pending {
+    background: #fff4e5;
+    color: #ad6b12;
+}
+
+.status.attendance-in-progress {
+    background: #eaf1ff;
+    color: #456fc4;
+}
+
+.status.attendance-completed {
+    background: #e6f8ef;
+    color: #249b69;
+}
+
 .action-btn {
     border: none;
     background: transparent;
@@ -397,6 +412,16 @@ td {
 
 .primary-btn:hover {
     background: #5949c7;
+}
+
+.primary-btn:disabled {
+    cursor: wait;
+    opacity: .65;
+}
+
+.attendance-action {
+    min-width: 90px;
+    padding: 9px 12px;
 }
 
 .search-box {

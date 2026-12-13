@@ -16,14 +16,24 @@ async function request(url, options = {}) {
         }
     });
 
+    if (response.status === 204) return null;
+
+    const responseBody = await response.text();
+
     if (!response.ok) {
-        const message = await response.text();
+        let message = responseBody;
+        try {
+            const errorResponse = JSON.parse(responseBody);
+            if (errorResponse.message) {
+                message = errorResponse.message;
+            }
+        } catch (error) {
+            // Keep a plain-text error response as the displayed message.
+        }
         throw new Error(message || `Request failed: ${response.status}`);
     }
 
-    if (response.status === 204) return null;
-
-    return response.json();
+    return responseBody ? JSON.parse(responseBody) : null;
 }
 
 function toast(message) {
@@ -82,7 +92,6 @@ async function loadEmployees() {
         employees = await request("/employees");
         renderEmployees();
         renderRecentEmployees();
-        updateEmployeeOptions();
     } catch (error) {
         showError(error);
     }
@@ -101,10 +110,12 @@ async function loadDepartments() {
 
 async function loadAttendance() {
     try {
-        attendanceRecords = await request("/attendance");
+        attendanceRecords = await request("/attendance/today");
         renderAttendance();
+        return true;
     } catch (error) {
         showError(error);
+        return false;
     }
 }
 
@@ -222,17 +233,6 @@ function updateEmployeeFilters() {
 
     filter.value = selectedValue;
 }
-function updateEmployeeOptions() {
-    $("attendanceEmployee").innerHTML = `
-        <option value="">Select Employee</option>
-        ${employees.map(employee => `
-            <option value="${employee.id}">
-                ${employee.firstName} ${employee.lastName}
-            </option>
-        `).join("")}
-    `;
-}
-
 async function openEmployeeModal() {
     try {
         await loadDepartments();
@@ -500,76 +500,69 @@ function renderAttendance() {
         ? attendanceRecords.map(record => `
             <tr>
                 <td class="employee-name">
-                    ${record.employee.firstName} ${record.employee.lastName}
+                    ${escapeHtml(record.employeeName)}
                 </td>
-                <td>${record.attendanceDate}</td>
-                <td>${record.checkIn || "-"}</td>
-                <td>${record.checkOut || "-"}</td>
-                <td><span class="status">${record.status}</span></td>
-                <td>
-                    <button class="action-btn delete" onclick="deleteAttendance(${record.id})">
-                        <i class="fa-solid fa-trash"></i>
-                    </button>
-                </td>
+                <td>${formatAttendanceTime(record.checkIn)}</td>
+                <td>${formatAttendanceTime(record.checkOut)}</td>
+                <td><span class="status ${attendanceStatusClass(record.status)}">${record.status}</span></td>
+                <td>${attendanceAction(record)}</td>
             </tr>
         `).join("")
-        : `<tr><td colspan="6" class="empty">No attendance records found</td></tr>`;
+        : `<tr><td colspan="5" class="empty">No employees available</td></tr>`;
 }
 
-async function openAttendanceModal() {
-    try {
-        await loadEmployees();
-
-        if (!employees.length) {
-            toast("Add an employee first");
-            return;
-        }
-
-        $("attendanceForm").reset();
-        $("attendanceDate").value = new Date().toLocaleDateString("en-CA");
-        openModal("attendanceModal");
-    } catch (error) {
-        showError(error);
+function attendanceAction(record) {
+    if (record.status === "Not Checked In") {
+        return `<button type="button" class="primary-btn attendance-action"
+                    onclick="recordAttendance(${record.employeeId}, 'check-in', this)">Check In</button>`;
     }
+    if (record.status === "Checked In") {
+        return `<button type="button" class="primary-btn attendance-action"
+                    onclick="recordAttendance(${record.employeeId}, 'check-out', this)">Check Out</button>`;
+    }
+    return "-";
 }
 
-$("attendanceForm").addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const record = {
-        employee: { id: Number($("attendanceEmployee").value) },
-        attendanceDate: $("attendanceDate").value,
-        checkIn: $("checkIn").value || null,
-        checkOut: $("checkOut").value || null,
-        status: $("attendanceStatus").value
+function attendanceStatusClass(status) {
+    const classes = {
+        "Not Checked In": "attendance-pending",
+        "Checked In": "attendance-in-progress",
+        "Completed": "attendance-completed"
     };
+    return classes[status] || "";
+}
+
+function formatAttendanceTime(time) {
+    return time ? String(time).slice(0, 5) : "-";
+}
+
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, character => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        "\"": "&quot;",
+        "'": "&#39;"
+    })[character]);
+}
+
+async function recordAttendance(employeeId, action, button) {
+    const originalText = button.textContent;
+    button.disabled = true;
+    button.textContent = action === "check-in" ? "Checking In..." : "Checking Out...";
 
     try {
-        await request("/attendance", {
-            method: "POST",
-            body: JSON.stringify(record)
-        });
-
-        closeModal("attendanceModal");
-        await loadAttendance();
-        await loadDashboard();
-
-        toast("Attendance recorded successfully");
+        await request(`/attendance/${action}/${employeeId}`, { method: "POST" });
+        if (await loadAttendance()) {
+            toast(action === "check-in" ? "Check-in recorded" : "Check-out recorded");
+        }
     } catch (error) {
         showError(error);
-    }
-});
-
-async function deleteAttendance(id) {
-    if (!confirm("Delete this attendance record?")) return;
-
-    try {
-        await request(`/attendance/${id}`, { method: "DELETE" });
-        await loadAttendance();
-        await loadDashboard();
-        toast("Attendance record deleted");
-    } catch (error) {
-        showError(error);
+    } finally {
+        if (button.isConnected) {
+            button.disabled = false;
+            button.textContent = originalText;
+        }
     }
 }
 

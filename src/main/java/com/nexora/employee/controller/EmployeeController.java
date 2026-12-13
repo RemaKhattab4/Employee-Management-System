@@ -2,6 +2,7 @@
 package com.nexora.employee.controller;
 
 import com.nexora.employee.entity.Employee;
+import com.nexora.employee.exception.ResourceNotFoundException;
 import com.nexora.employee.service.EmployeeService;
 
 import jakarta.validation.Valid;
@@ -32,7 +33,7 @@ public class EmployeeController {
     public ResponseEntity<Employee> getEmployeeById(@PathVariable Long id) {
         return employeeService.getEmployeeById(id)
                 .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+                .orElseThrow(() -> new ResourceNotFoundException("Employee", id));
     }
 
     // Add employee
